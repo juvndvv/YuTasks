@@ -53,8 +53,14 @@
     return window.SCHEDULE.find(e => e.date > iso) || null;
   }
 
+  function getEffectiveToday() {
+    const override = new URLSearchParams(location.search).get("date");
+    if (override && /^\d{4}-\d{2}-\d{2}$/.test(override)) return parseISO(override);
+    return new Date();
+  }
+
   function findResponsibleForToday() {
-    const today = new Date();
+    const today = getEffectiveToday();
     const iso = toISODate(today);
     const direct = findResponsibleByDate(iso);
     if (direct) return { entry: direct, date: today, isToday: true };
@@ -141,13 +147,36 @@
   }
 
   // --- Render ---
-  function renderAvatar(el, name, size) {
+  function resolvePhotoUrl(photo) {
+    if (!photo) return null;
+    if (/^https?:\/\//i.test(photo)) return photo;
+    // Asumimos que es un ID de Google Drive
+    return `https://drive.google.com/thumbnail?id=${encodeURIComponent(photo)}&sz=w600`;
+  }
+
+  function renderAvatar(el, entry, size) {
     el.innerHTML = "";
-    const div = document.createElement("div");
-    div.className = `avatar-initials ${size}`;
-    div.style.background = colorFromName(name);
-    div.textContent = getInitials(name);
-    el.appendChild(div);
+    const name = entry.name;
+    const url = resolvePhotoUrl(entry.photo);
+
+    const fallback = () => {
+      el.innerHTML = "";
+      const div = document.createElement("div");
+      div.className = `avatar-initials ${size}`;
+      div.style.background = colorFromName(name);
+      div.textContent = getInitials(name);
+      el.appendChild(div);
+    };
+
+    if (!url) { fallback(); return; }
+
+    const img = document.createElement("img");
+    img.alt = name;
+    img.className = "w-full h-full object-cover";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = fallback;
+    img.src = url;
+    el.appendChild(img);
   }
 
   function renderTodayHeader(today) {
@@ -169,7 +198,7 @@
     }
 
     nameEl.textContent = state.entry.name;
-    renderAvatar(avatarEl, state.entry.name, "large");
+    renderAvatar(avatarEl, state.entry, "large");
 
     if (state.isToday) {
       badgeEl.textContent = "Activo";
@@ -258,7 +287,7 @@
 
     nameEl.textContent = next.name;
     dateEl.textContent = formatShortES(parseISO(next.date));
-    renderAvatar(avatarEl, next.name, "small");
+    renderAvatar(avatarEl, next, "small");
   }
 
   // --- Modal calendario ---
@@ -283,7 +312,7 @@
         </div>
         ${isToday ? '<span class="px-3 py-1 bg-primary text-on-primary rounded-full text-label-md font-bold uppercase">Hoy</span>' : ''}
       `;
-      renderAvatar(row.firstElementChild, entry.name, "small");
+      renderAvatar(row.firstElementChild, entry, "small");
       list.appendChild(row);
     });
 
@@ -298,7 +327,7 @@
 
   // --- Bootstrap ---
   function render() {
-    const today = new Date();
+    const today = getEffectiveToday();
     const todayIso = toISODate(today);
 
     renderTodayHeader(today);

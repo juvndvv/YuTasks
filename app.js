@@ -241,6 +241,7 @@
           if (newValue && !wasAllDone && areAllTasksDone(iso)) {
             fireConfetti();
           }
+          pushSnapshot();
         });
       });
 
@@ -277,6 +278,45 @@
     nameEl.textContent = next.name;
     dateEl.textContent = formatShortES(parseISO(next.date));
     renderAvatar(avatarEl, next, "small");
+  }
+
+  // --- Sincronización con n8n ---
+  function buildSnapshot() {
+    const today = getEffectiveToday();
+    const todayIso = toISODate(today);
+    const state = findResponsibleForToday();
+    const taskIso = state ? toISODate(state.date) : todayIso;
+    const completions = getDayCompletions(taskIso);
+    const tasks = window.TASKS.map(t => ({
+      id: t.id,
+      title: t.title,
+      done: !!completions[t.id],
+      doneAt: completions[t.id] && completions[t.id].at ? completions[t.id].at : null
+    }));
+    return {
+      date: todayIso,
+      taskDate: taskIso,
+      responsible: state ? state.entry.name : null,
+      responsibleIsToday: state ? state.isToday : false,
+      tasks,
+      total: tasks.length,
+      completed: tasks.filter(t => t.done).length,
+      pending: tasks.filter(t => !t.done).map(t => t.title),
+      sentAt: new Date().toISOString()
+    };
+  }
+
+  function pushSnapshot() {
+    const url = (window.WEBHOOK_URL || "").trim();
+    if (!url) return;
+    try {
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildSnapshot()),
+        keepalive: true
+      }).catch(() => {});
+    } catch (e) { /* noop */ }
   }
 
   // --- Modal PIN ---
@@ -439,6 +479,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     render();
+    pushSnapshot();
     document.getElementById("btn-schedule").addEventListener("click", openSchedule);
     document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
     document.addEventListener("fullscreenchange", updateFullscreenIcon);

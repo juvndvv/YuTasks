@@ -23,8 +23,12 @@
     font-weight: 700; color: #ffffff;
     background: linear-gradient(135deg, #005da7 0%, #2976c7 100%);
   }
-  .avatar-initials.small { font-size: 22px; }
-  .avatar-initials.large { font-size: 72px; letter-spacing: -0.02em; }
+  .avatar-initials.small { font-size: 20px; }
+  .avatar-initials.large { font-size: 52px; letter-spacing: -0.02em; }
+  /* Galaxy Tab A9 8.7" — landscape ~1340x800 */
+  @media (min-width: 800px) and (max-height: 900px) {
+    html, body { font-size: 14px; }
+  }
 </style>
 <script id="tailwind-config">
   tailwind.config = {
@@ -107,49 +111,48 @@
 </head>
 <body class="bg-surface-bright text-on-surface font-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-x-hidden">
 
-<main class="min-h-screen flex flex-col p-margin-tablet max-w-6xl mx-auto relative overflow-y-auto hide-scrollbar">
+<main class="min-h-screen flex flex-col p-5 max-w-6xl mx-auto relative overflow-y-auto hide-scrollbar">
 
-  <header class="flex justify-between items-center mb-stack-lg w-full">
+  <header class="flex justify-between items-center mb-4 w-full">
     <div>
       <p id="today-label" class="font-headline-lg text-headline-lg text-primary tracking-tight capitalize">—</p>
     </div>
-    <div class="flex gap-stack-md">
-      <button id="btn-schedule" title="Ver calendario" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors">
+    <div class="flex gap-2">
+      <button id="btn-schedule" title="Ver calendario" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors">
         <span class="material-symbols-outlined">calendar_month</span>
       </button>
-      <button id="btn-refresh" title="Refrescar" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors">
+      <button id="btn-refresh" title="Refrescar" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors">
         <span class="material-symbols-outlined">refresh</span>
       </button>
     </div>
   </header>
 
   <!-- Responsable de hoy -->
-  <section class="mb-stack-lg">
-    <div class="bg-surface-container-lowest rounded-[32px] p-12 border border-outline-variant flex flex-col items-center gap-10 relative overflow-hidden group shadow-sm">
-      <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-bl-full pointer-events-none transition-all duration-700 group-hover:scale-110"></div>
-      <div class="flex flex-col md:flex-row items-center gap-12 w-full justify-center">
-        <div class="relative">
-          <div class="w-48 h-48 md:w-56 md:h-56 rounded-full border-8 border-primary p-1.5 shadow-lg">
+  <section class="mb-4">
+    <div class="bg-surface-container-lowest rounded-[24px] p-5 border border-outline-variant flex flex-col items-center gap-5 relative overflow-hidden group shadow-sm">
+      <div class="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-bl-full pointer-events-none transition-all duration-700 group-hover:scale-110"></div>
+      <div class="flex flex-col md:flex-row items-center gap-6 w-full justify-center">
+        <div class="relative flex-none">
+          <div class="w-32 h-32 md:w-36 md:h-36 rounded-full border-4 border-primary p-1 shadow-lg">
             <div id="today-avatar" class="w-full h-full rounded-full bg-surface-container-low overflow-hidden">
               <div class="avatar-initials large">—</div>
             </div>
           </div>
-          <div id="today-badge" class="absolute -bottom-2 right-4 bg-secondary text-on-secondary px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest border-4 border-white shadow-md">Activo</div>
         </div>
         <div class="flex-1 text-center md:text-left">
-          <h3 class="font-label-lg text-label-lg text-primary uppercase tracking-widest mb-3">Hoy nos coordina</h3>
-          <div class="flex flex-col gap-1">
-            <span id="today-name" class="font-display-lg text-[64px] leading-tight text-on-surface">—</span>
-            <span class="text-on-surface-variant font-body-lg text-xl">Responsable del día</span>
+          <h3 class="font-label-lg text-label-lg text-primary uppercase tracking-widest mb-1">Hoy nos coordina</h3>
+          <div class="flex flex-col">
+            <span id="today-name" class="font-display-lg text-[44px] leading-[1.05] text-on-surface">—</span>
+            <span class="text-on-surface-variant font-body-md">Responsable del día</span>
           </div>
         </div>
-        <div class="w-full md:w-64 bg-surface-container-low rounded-3xl p-8 flex flex-col justify-center border border-outline-variant/50">
-          <p class="text-label-lg font-label-lg text-on-surface-variant mb-4">Progreso Diario</p>
+        <div class="w-full md:w-48 bg-surface-container-low rounded-2xl p-4 flex flex-col justify-center border border-outline-variant/50">
+          <p class="text-label-lg font-label-lg text-on-surface-variant mb-2">Progreso</p>
           <div class="relative">
-            <div class="flex mb-3 items-center justify-between">
-              <div><span id="progress-pill" class="text-sm font-bold inline-block py-1.5 px-3 uppercase rounded-full text-primary bg-primary-fixed">0%</span></div>
+            <div class="flex mb-2 items-center justify-between">
+              <div><span id="progress-pill" class="text-xs font-bold inline-block py-1 px-2.5 uppercase rounded-full text-primary bg-primary-fixed">0%</span></div>
             </div>
-            <div class="overflow-hidden h-4 mb-1 text-xs flex rounded-full bg-surface-container-high">
+            <div class="overflow-hidden h-3 text-xs flex rounded-full bg-surface-container-high">
               <div id="progress-bar" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-primary rounded-full transition-all duration-1000" style="width:0%"></div>
             </div>
           </div>
@@ -159,29 +162,29 @@
   </section>
 
   <!-- Tareas -->
-  <section class="flex-1 pb-margin-tablet">
-    <div class="flex items-baseline justify-between mb-stack-md">
+  <section class="flex-1 pb-4">
+    <div class="flex items-baseline justify-between mb-3">
       <h3 class="font-headline-md text-headline-md text-on-surface">Tareas de hoy</h3>
-      <div class="flex items-center gap-4">
+      <div class="flex items-center gap-3">
         <span id="task-count-label" class="text-on-surface-variant font-label-lg text-label-lg"></span>
       </div>
     </div>
-    <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 gap-gutter"></div>
+    <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
   </section>
 
   <!-- Responsable de mañana -->
-  <section class="mt-stack-lg">
-    <div class="bg-surface-container-low rounded-[24px] p-8 border border-outline-variant flex items-center justify-between shadow-sm">
-      <div class="flex items-center gap-6">
+  <section class="mt-3">
+    <div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-4">
         <div class="relative">
-          <div class="w-16 h-16 rounded-full border-4 border-outline-variant p-0.5 shadow-sm">
+          <div class="w-12 h-12 rounded-full border-2 border-outline-variant p-0.5 shadow-sm">
             <div id="tomorrow-avatar" class="w-full h-full rounded-full bg-surface-container-high overflow-hidden">
               <div class="avatar-initials small">—</div>
             </div>
           </div>
         </div>
         <div>
-          <h4 class="font-label-lg text-label-lg text-on-surface-variant uppercase tracking-widest mb-1">Próximo responsable</h4>
+          <h4 class="font-label-lg text-label-lg text-on-surface-variant uppercase tracking-widest mb-0.5">Próximo responsable</h4>
           <span id="tomorrow-name" class="font-headline-md text-headline-md text-on-surface">—</span>
         </div>
       </div>

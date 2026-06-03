@@ -186,29 +186,15 @@
   function renderResponsibleToday(state) {
     const nameEl = document.getElementById("today-name");
     const avatarEl = document.getElementById("today-avatar");
-    const badgeEl = document.getElementById("today-badge");
 
     if (!state) {
       nameEl.textContent = "Sin asignar";
       avatarEl.innerHTML = '<div class="avatar-initials large">·</div>';
-      badgeEl.textContent = "Libre";
-      badgeEl.classList.remove("bg-secondary", "text-on-secondary");
-      badgeEl.classList.add("bg-surface-container-high", "text-on-surface-variant");
       return;
     }
 
     nameEl.textContent = state.entry.name;
     renderAvatar(avatarEl, state.entry, "large");
-
-    if (state.isToday) {
-      badgeEl.textContent = "Activo";
-      badgeEl.classList.remove("bg-surface-container-high", "text-on-surface-variant");
-      badgeEl.classList.add("bg-secondary", "text-on-secondary");
-    } else {
-      badgeEl.textContent = "Próximo";
-      badgeEl.classList.remove("bg-secondary", "text-on-secondary");
-      badgeEl.classList.add("bg-tertiary-container", "text-on-tertiary-container");
-    }
   }
 
   function renderTasks(iso) {
@@ -221,22 +207,22 @@
       const timeStr = done ? formatTime(completion.at) : "";
 
       const card = document.createElement("div");
-      card.className = "group cursor-pointer bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 flex items-center gap-stack-md transition-all hover:border-primary/50 relative overflow-hidden active:scale-[0.98] shadow-sm";
+      card.className = "group cursor-pointer bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 flex items-center gap-3 transition-all hover:border-primary/50 relative overflow-hidden active:scale-[0.98] shadow-sm";
       if (done) card.classList.add("completed");
 
       card.innerHTML = `
-        <div class="absolute left-0 top-0 bottom-0 w-2 bg-${task.accent}"></div>
-        <div class="flex-none w-[48px] h-[48px] flex items-center justify-center border-2 rounded-full transition-all
+        <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-${task.accent}"></div>
+        <div class="flex-none w-10 h-10 flex items-center justify-center border-2 rounded-full transition-all
           ${done ? 'bg-secondary border-secondary' : 'border-outline-variant'}">
           <span class="material-symbols-outlined transition-all ${done ? 'text-white scale-110' : 'text-outline'}">check</span>
         </div>
-        <div class="flex-1">
-          <p class="font-body-lg text-body-lg text-on-surface transition-all ${done ? 'line-through text-on-surface-variant' : ''}">${task.title}</p>
+        <div class="flex-1 min-w-0">
+          <p class="font-body-md text-body-md font-medium text-on-surface transition-all ${done ? 'line-through text-on-surface-variant' : ''}">${task.title}</p>
           <div class="flex items-center gap-2 mt-1 flex-wrap">
             <span class="px-2 py-0.5 ${task.badgeClass} rounded text-[10px] font-bold uppercase">${task.category}</span>
             ${done && timeStr ? `
               <span class="text-label-md font-bold text-secondary flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">schedule</span> Hecho a las ${timeStr}
+                <span class="material-symbols-outlined text-[14px]">schedule</span> ${timeStr}
               </span>` : ''}
           </div>
         </div>

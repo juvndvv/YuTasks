@@ -231,10 +231,13 @@
       card.addEventListener("click", () => {
         const wasAllDone = areAllTasksDone(iso);
         const newValue = !card.classList.contains("completed");
+        const responsibleEntry = findResponsibleByDate(iso);
+        const expectedPin = (responsibleEntry && responsibleEntry.pin) || window.PIN || "0000";
+        const who = responsibleEntry ? responsibleEntry.name : "responsable";
         const subtitle = newValue
-          ? `Confirma para marcar "${task.title}"`
-          : `Confirma para desmarcar "${task.title}"`;
-        requestPin(subtitle, () => {
+          ? `${who}: introduce tu PIN para marcar "${task.title}"`
+          : `${who}: introduce tu PIN para desmarcar "${task.title}"`;
+        requestPin(subtitle, expectedPin, () => {
           setTaskCompleted(iso, task.id, newValue);
           renderTasks(iso);
           renderProgress(iso);
@@ -322,6 +325,7 @@
   // --- Modal PIN ---
   let pinBuffer = "";
   let pinCallback = null;
+  let pinExpected = "0000";
   let pinKeypadBuilt = false;
 
   function buildKeypad() {
@@ -368,7 +372,7 @@
   }
 
   function verifyPin() {
-    if (pinBuffer === (window.PIN || "0000")) {
+    if (pinBuffer === pinExpected) {
       const cb = pinCallback;
       closePin();
       if (typeof cb === "function") cb();
@@ -384,9 +388,10 @@
     }
   }
 
-  function requestPin(subtitle, callback) {
+  function requestPin(subtitle, expectedPin, callback) {
     buildKeypad();
     pinBuffer = "";
+    pinExpected = (expectedPin && /^\d{4}$/.test(expectedPin)) ? expectedPin : (window.PIN || "0000");
     pinCallback = callback;
     document.getElementById("pin-subtitle").textContent = subtitle || "Confirma con tu PIN";
     updatePinDots(false);

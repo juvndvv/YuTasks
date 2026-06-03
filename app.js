@@ -495,7 +495,7 @@
     function scheduleMidnightRefresh() {
       const now = new Date();
       const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
-      setTimeout(() => { render(); scheduleMidnightRefresh(); }, next - now);
+      setTimeout(() => { render(); pushSnapshot(); scheduleMidnightRefresh(); }, next - now);
     }
     scheduleMidnightRefresh();
   });

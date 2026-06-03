@@ -1,5 +1,5 @@
 {
-  "name": "YuTasks - Aviso Slack 19h",
+  "name": "YuTasks - Avisos Slack (9h y 19h)",
   "nodes": [
     {
       "parameters": {
@@ -14,7 +14,7 @@
       "typeVersion": 1.1,
       "position": [
         -360,
-        -120
+        -300
       ],
       "webhookId": "yutasks-webhook"
     },
@@ -28,7 +28,7 @@
       "typeVersion": 2,
       "position": [
         -120,
-        -120
+        -300
       ]
     },
     {
@@ -43,8 +43,101 @@
       "typeVersion": 1.1,
       "position": [
         140,
-        -120
+        -300
       ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d08",
+      "name": "Cron 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -360,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $getWorkflowStaticData('global');\nconst snap = data.lastSnapshot;\nconst today = new Date().toISOString().slice(0, 10);\n\n// Sin snapshot fresca para hoy: probablemente tablet apagada o fin de semana\nif (!snap || snap.date !== today) {\n  return [{\n    json: {\n      send: false,\n      reason: 'no-fresh-snapshot'\n    }\n  }];\n}\n\n// Sin responsable asignado hoy (fin de semana / fuera de rango)\nif (!snap.responsible || !snap.responsibleIsToday) {\n  return [{\n    json: {\n      send: false,\n      reason: 'no-responsible-today'\n    }\n  }];\n}\n\nconst taskList = (snap.tasks || []).map(t => `• ${t.title}`).join('\\n');\n\nreturn [{\n  json: {\n    send: true,\n    responsible: snap.responsible,\n    text: `:sunny: ¡Buenos días! Hoy (${today}) le toca a *${snap.responsible}* encargarse de la cocina:\\n${taskList}`\n  }\n}];"
+      },
+      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d09",
+      "name": "Mensaje matutino",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "send-morning",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d0a",
+      "name": "¿Enviar buenos días?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        140,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "REEMPLAZAR_POR_TU_CANAL",
+          "mode": "list",
+          "cachedResultName": "general"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d0b",
+      "name": "Slack - Buenos días",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        -120
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REEMPLAZAR_POR_TU_CREDENCIAL",
+          "name": "Slack account"
+        }
+      }
     },
     {
       "parameters": {
@@ -125,7 +218,7 @@
         "otherOptions": {}
       },
       "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d07",
-      "name": "Slack - Aviso",
+      "name": "Slack - Aviso 19h",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
@@ -163,6 +256,40 @@
         ]
       ]
     },
+    "Cron 09:00": {
+      "main": [
+        [
+          {
+            "node": "Mensaje matutino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje matutino": {
+      "main": [
+        [
+          {
+            "node": "¿Enviar buenos días?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Enviar buenos días?": {
+      "main": [
+        [
+          {
+            "node": "Slack - Buenos días",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
     "Cron 19:00": {
       "main": [
         [
@@ -189,7 +316,7 @@
       "main": [
         [
           {
-            "node": "Slack - Aviso",
+            "node": "Slack - Aviso 19h",
             "type": "main",
             "index": 0
           }
@@ -204,6 +331,6 @@
     "timezone": "Europe/Madrid"
   },
   "tags": [],
-  "triggerCount": 2,
+  "triggerCount": 3,
   "active": false
 }

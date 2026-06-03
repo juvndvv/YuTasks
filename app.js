@@ -94,8 +94,50 @@
   function setTaskCompleted(iso, taskId, value) {
     const all = loadCompletions();
     if (!all[iso]) all[iso] = {};
-    all[iso][taskId] = value;
+    if (value) {
+      all[iso][taskId] = { done: true, at: new Date().toISOString() };
+    } else {
+      delete all[iso][taskId];
+    }
     saveCompletions(all);
+  }
+
+  function getCompletion(iso, taskId) {
+    const day = getDayCompletions(iso);
+    const v = day[taskId];
+    if (!v) return null;
+    // Compatibilidad con formato antiguo (boolean)
+    if (v === true) return { done: true, at: null };
+    return v;
+  }
+
+  function areAllTasksDone(iso) {
+    const day = getDayCompletions(iso);
+    return window.TASKS.length > 0 && window.TASKS.every(t => !!day[t.id]);
+  }
+
+  function fireConfetti() {
+    if (typeof confetti !== "function") return;
+    const defaults = { startVelocity: 35, spread: 360, ticks: 80, zIndex: 1000, gravity: 0.9 };
+    const burst = (origin) => confetti({
+      ...defaults,
+      particleCount: 80,
+      origin,
+      colors: ["#005da7", "#2976c7", "#a4c9ff", "#83fba5", "#006d36", "#ffe07e"]
+    });
+    burst({ x: 0.2, y: 0.4 });
+    burst({ x: 0.5, y: 0.3 });
+    burst({ x: 0.8, y: 0.4 });
+    setTimeout(() => burst({ x: 0.3, y: 0.5 }), 250);
+    setTimeout(() => burst({ x: 0.7, y: 0.5 }), 400);
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
   }
 
   // --- Render ---
@@ -140,18 +182,18 @@
     }
   }
 
-  function renderTasks(iso, locked) {
+  function renderTasks(iso) {
     const list = document.getElementById("task-list");
-    const completions = getDayCompletions(iso);
     list.innerHTML = "";
 
     window.TASKS.forEach(task => {
-      const done = !!completions[task.id];
+      const completion = getCompletion(iso, task.id);
+      const done = !!completion;
+      const timeStr = done ? formatTime(completion.at) : "";
 
       const card = document.createElement("div");
       card.className = "group cursor-pointer bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 flex items-center gap-stack-md transition-all hover:border-primary/50 relative overflow-hidden active:scale-[0.98] shadow-sm";
       if (done) card.classList.add("completed");
-      if (locked) card.classList.add("opacity-60", "pointer-events-none");
 
       card.innerHTML = `
         <div class="absolute left-0 top-0 bottom-0 w-2 bg-${task.accent}"></div>
@@ -161,23 +203,27 @@
         </div>
         <div class="flex-1">
           <p class="font-body-lg text-body-lg text-on-surface transition-all ${done ? 'line-through text-on-surface-variant' : ''}">${task.title}</p>
-          <div class="flex items-center gap-2 mt-1">
+          <div class="flex items-center gap-2 mt-1 flex-wrap">
             <span class="px-2 py-0.5 ${task.badgeClass} rounded text-[10px] font-bold uppercase">${task.category}</span>
-            <span class="text-label-md text-on-surface-variant flex items-center gap-1">
-              <span class="material-symbols-outlined text-[14px]">${task.metaIcon}</span> ${task.meta}
-            </span>
+            ${done && timeStr ? `
+              <span class="text-label-md font-bold text-secondary flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">schedule</span> Hecho a las ${timeStr}
+              </span>` : ''}
           </div>
         </div>
       `;
 
       card.addEventListener("click", () => {
-        if (locked) return;
+        const wasAllDone = areAllTasksDone(iso);
         const newValue = !card.classList.contains("completed");
         setTaskCompleted(iso, task.id, newValue);
         card.style.transform = "scale(1.02)";
         setTimeout(() => { card.style.transform = "scale(1)"; }, 150);
-        renderTasks(iso, locked);
+        renderTasks(iso);
         renderProgress(iso);
+        if (newValue && !wasAllDone && areAllTasksDone(iso)) {
+          fireConfetti();
+        }
       });
 
       list.appendChild(card);
@@ -193,26 +239,8 @@
     const done = window.TASKS.filter(t => completions[t.id]).length;
     const pct = total === 0 ? 0 : Math.round((done / total) * 100);
 
-    document.getElementById("today-progress-text").textContent =
-      `${done} de ${total} ${total === 1 ? "tarea completada" : "tareas completadas"}`;
     document.getElementById("progress-pill").textContent = `${pct}%`;
     document.getElementById("progress-bar").style.width = `${pct}%`;
-
-    const statusChip = document.getElementById("today-status-chip");
-    const statusText = document.getElementById("today-status-text");
-    if (done === total) {
-      statusText.textContent = "¡Completado!";
-      statusChip.classList.remove("bg-error-container", "text-on-error-container");
-      statusChip.classList.add("bg-secondary-container", "text-on-secondary-container");
-    } else if (done === 0) {
-      statusText.textContent = "Pendiente";
-      statusChip.classList.remove("bg-secondary-container", "text-on-secondary-container");
-      statusChip.classList.add("bg-error-container", "text-on-error-container");
-    } else {
-      statusText.textContent = "En progreso";
-      statusChip.classList.remove("bg-error-container", "text-on-error-container");
-      statusChip.classList.add("bg-secondary-container", "text-on-secondary-container");
-    }
   }
 
   function renderTomorrow(referenceDate) {
@@ -280,9 +308,8 @@
 
     // El ISO sobre el que actuan las tareas: el día del responsable mostrado
     const taskIso = state ? toISODate(state.date) : todayIso;
-    const locked = state ? !state.isToday : true;
 
-    renderTasks(taskIso, locked);
+    renderTasks(taskIso);
     renderProgress(taskIso);
 
     // El "siguiente" se calcula desde la fecha del responsable mostrado

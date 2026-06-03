@@ -65,5 +65,23 @@ window.TASKS = [
     badgeClass: "bg-primary-fixed text-on-primary-fixed-variant",
     meta: "5 min",
     metaIcon: "delete"
+  },
+  {
+    id: "recoger-cocina",
+    title: "Recoger cocina",
+    category: "Cocina",
+    accent: "primary",
+    badgeClass: "bg-primary-fixed text-on-primary-fixed-variant",
+    meta: "15 min",
+    metaIcon: "cleaning_services"
+  },
+  {
+    id: "terraza",
+    title: "Cerrar sombrillas de la terraza y ordenar las sillas",
+    category: "Exterior",
+    accent: "secondary",
+    badgeClass: "bg-secondary-container text-on-secondary-container",
+    meta: "Al aire libre",
+    metaIcon: "wb_sunny"
   }
 ];

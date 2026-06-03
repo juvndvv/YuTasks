@@ -331,10 +331,35 @@
     renderTomorrow(state ? state.date : today);
   }
 
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function updateFullscreenIcon() {
+    const icon = document.getElementById("btn-fullscreen-icon");
+    if (!icon) return;
+    icon.textContent = isFullscreen() ? "fullscreen_exit" : "fullscreen";
+  }
+
+  function toggleFullscreen() {
+    const docEl = document.documentElement;
+    if (!isFullscreen()) {
+      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      if (req) req.call(docEl).catch(() => {});
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document).catch(() => {});
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     render();
     document.getElementById("btn-refresh").addEventListener("click", render);
     document.getElementById("btn-schedule").addEventListener("click", openSchedule);
+    document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", updateFullscreenIcon);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenIcon);
+    updateFullscreenIcon();
 
     // Auto-refresco a medianoche
     function scheduleMidnightRefresh() {

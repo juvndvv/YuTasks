@@ -7,6 +7,8 @@
 //   - URL absoluta (https://...)
 //   - null o ausente → se mostrarán las iniciales como fallback
 window.SCHEDULE = [
+  { name: "Quique",               date: "2026-06-03", photo: null },
+  { name: "Javier Feliu",         date: "2026-06-04", photo: null },
   { name: "Abigail Tomas",        date: "2026-06-05", photo: null },
   { name: "Aarón",                date: "2026-06-08", photo: null },
   { name: "Walid",                date: "2026-06-09", photo: null },

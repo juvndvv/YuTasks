@@ -354,7 +354,6 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     render();
-    document.getElementById("btn-refresh").addEventListener("click", render);
     document.getElementById("btn-schedule").addEventListener("click", openSchedule);
     document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
     document.addEventListener("fullscreenchange", updateFullscreenIcon);

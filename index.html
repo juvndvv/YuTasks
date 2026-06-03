@@ -25,6 +25,28 @@
   }
   .avatar-initials.small { font-size: 20px; }
   .avatar-initials.large { font-size: 52px; letter-spacing: -0.02em; }
+  .pin-dot.filled { background-color: #005da7; }
+  .pin-dot.error { background-color: #ba1a1a; }
+  @keyframes pin-shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-8px); }
+    40%, 80% { transform: translateX(8px); }
+  }
+  .pin-shake { animation: pin-shake 0.4s ease-in-out; }
+  .keypad-btn {
+    height: 56px;
+    border-radius: 16px;
+    background-color: #f2f4f6;
+    color: #191c1e;
+    font-size: 22px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    transition: background-color 0.15s, transform 0.1s;
+    user-select: none;
+  }
+  .keypad-btn:active { background-color: #d4e3ff; transform: scale(0.96); }
+  .keypad-btn.action { background-color: transparent; color: #414751; }
+  .keypad-btn.action:active { background-color: #e6e8ea; }
   /* Galaxy Tab A9 8.7" — landscape ~1340x800 */
   @media (min-width: 800px) and (max-height: 900px) {
     html, body { font-size: 14px; }
@@ -194,6 +216,28 @@
       </div>
     </div>
   </section>
+
+  <!-- Modal PIN -->
+  <div id="pin-modal" class="hidden fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-6" onclick="if(event.target===this) closePin()">
+    <div id="pin-card" class="bg-surface-container-lowest rounded-3xl w-full max-w-sm p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-headline-md text-headline-md text-on-surface">Introduce tu PIN</h3>
+        <button onclick="closePin()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-surface-container-high">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p id="pin-subtitle" class="text-on-surface-variant font-body-md mb-4">Confirma para marcar la tarea</p>
+      <div id="pin-dots" class="flex justify-center gap-4 mb-6">
+        <span class="pin-dot w-4 h-4 rounded-full bg-surface-container-high"></span>
+        <span class="pin-dot w-4 h-4 rounded-full bg-surface-container-high"></span>
+        <span class="pin-dot w-4 h-4 rounded-full bg-surface-container-high"></span>
+        <span class="pin-dot w-4 h-4 rounded-full bg-surface-container-high"></span>
+      </div>
+      <div id="pin-keypad" class="grid grid-cols-3 gap-3">
+        <!-- los botones se generan por JS -->
+      </div>
+    </div>
+  </div>
 
   <!-- Modal calendario -->
   <div id="schedule-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-6" onclick="if(event.target===this) closeSchedule()">

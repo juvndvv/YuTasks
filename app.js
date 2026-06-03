@@ -231,14 +231,17 @@
       card.addEventListener("click", () => {
         const wasAllDone = areAllTasksDone(iso);
         const newValue = !card.classList.contains("completed");
-        setTaskCompleted(iso, task.id, newValue);
-        card.style.transform = "scale(1.02)";
-        setTimeout(() => { card.style.transform = "scale(1)"; }, 150);
-        renderTasks(iso);
-        renderProgress(iso);
-        if (newValue && !wasAllDone && areAllTasksDone(iso)) {
-          fireConfetti();
-        }
+        const subtitle = newValue
+          ? `Confirma para marcar "${task.title}"`
+          : `Confirma para desmarcar "${task.title}"`;
+        requestPin(subtitle, () => {
+          setTaskCompleted(iso, task.id, newValue);
+          renderTasks(iso);
+          renderProgress(iso);
+          if (newValue && !wasAllDone && areAllTasksDone(iso)) {
+            fireConfetti();
+          }
+        });
       });
 
       list.appendChild(card);
@@ -275,6 +278,88 @@
     dateEl.textContent = formatShortES(parseISO(next.date));
     renderAvatar(avatarEl, next, "small");
   }
+
+  // --- Modal PIN ---
+  let pinBuffer = "";
+  let pinCallback = null;
+  let pinKeypadBuilt = false;
+
+  function buildKeypad() {
+    if (pinKeypadBuilt) return;
+    const keypad = document.getElementById("pin-keypad");
+    const keys = ["1","2","3","4","5","6","7","8","9","clear","0","back"];
+    keys.forEach(k => {
+      const btn = document.createElement("button");
+      btn.className = "keypad-btn" + ((k === "clear" || k === "back") ? " action" : "");
+      if (k === "clear") btn.innerHTML = '<span class="material-symbols-outlined">refresh</span>';
+      else if (k === "back") btn.innerHTML = '<span class="material-symbols-outlined">backspace</span>';
+      else btn.textContent = k;
+      btn.addEventListener("click", () => onKeypadPress(k));
+      keypad.appendChild(btn);
+    });
+    pinKeypadBuilt = true;
+  }
+
+  function updatePinDots(error) {
+    const dots = document.querySelectorAll("#pin-dots .pin-dot");
+    dots.forEach((d, i) => {
+      d.classList.toggle("filled", i < pinBuffer.length && !error);
+      d.classList.toggle("error", error);
+    });
+  }
+
+  function onKeypadPress(key) {
+    if (key === "clear") {
+      pinBuffer = "";
+      updatePinDots(false);
+      return;
+    }
+    if (key === "back") {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots(false);
+      return;
+    }
+    if (pinBuffer.length >= 4) return;
+    pinBuffer += key;
+    updatePinDots(false);
+    if (pinBuffer.length === 4) {
+      verifyPin();
+    }
+  }
+
+  function verifyPin() {
+    if (pinBuffer === (window.PIN || "0000")) {
+      const cb = pinCallback;
+      closePin();
+      if (typeof cb === "function") cb();
+    } else {
+      const card = document.getElementById("pin-card");
+      updatePinDots(true);
+      card.classList.add("pin-shake");
+      setTimeout(() => {
+        card.classList.remove("pin-shake");
+        pinBuffer = "";
+        updatePinDots(false);
+      }, 450);
+    }
+  }
+
+  function requestPin(subtitle, callback) {
+    buildKeypad();
+    pinBuffer = "";
+    pinCallback = callback;
+    document.getElementById("pin-subtitle").textContent = subtitle || "Confirma con tu PIN";
+    updatePinDots(false);
+    document.getElementById("pin-modal").classList.remove("hidden");
+  }
+
+  function closePin() {
+    pinBuffer = "";
+    pinCallback = null;
+    document.getElementById("pin-modal").classList.add("hidden");
+  }
+
+  window.closePin = closePin;
 
   // --- Modal calendario ---
   function openSchedule() {

@@ -1,3 +1,7 @@
+// PIN requerido para marcar / desmarcar tareas (4 dígitos).
+// Cambiar este valor cuando se decida el PIN definitivo.
+window.PIN = "0000";
+
 // Listado de responsables de cocina por fecha
 // Tareas: Vaciar lavavajillas, tirar bolsas de basura de la cocina
 //

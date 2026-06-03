@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>YuTasks · Tareas de cocina</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🍽️%3C/text%3E%3C/svg%3E"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+  .task-card-active {
+    box-shadow: 0 4px 20px -2px rgba(0, 93, 167, 0.1);
+  }
+  .hide-scrollbar::-webkit-scrollbar { display: none; }
+  .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .avatar-initials {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 100%; border-radius: 9999px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700; color: #ffffff;
+    background: linear-gradient(135deg, #005da7 0%, #2976c7 100%);
+  }
+  .avatar-initials.small { font-size: 22px; }
+  .avatar-initials.large { font-size: 72px; letter-spacing: -0.02em; }
+</style>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "surface-bright": "#f7f9fb",
+          "surface-container-low": "#f2f4f6",
+          "inverse-primary": "#a4c9ff",
+          "surface-variant": "#e0e3e5",
+          "surface-tint": "#0060ac",
+          "on-secondary-fixed-variant": "#005227",
+          "secondary-container": "#83fba5",
+          "outline-variant": "#c1c7d3",
+          "on-primary-container": "#fdfcff",
+          "primary-container": "#2976c7",
+          "surface-container": "#eceef0",
+          "on-tertiary-container": "#4d3e00",
+          "tertiary-fixed-dim": "#ebc31d",
+          "primary-fixed": "#d4e3ff",
+          "surface-dim": "#d8dadc",
+          "secondary-fixed": "#83fba5",
+          "inverse-on-surface": "#eff1f3",
+          "on-secondary": "#ffffff",
+          "on-primary-fixed-variant": "#004883",
+          "background": "#f7f9fb",
+          "secondary-fixed-dim": "#66dd8b",
+          "on-surface": "#191c1e",
+          "secondary": "#006d36",
+          "tertiary-container": "#cca800",
+          "on-error": "#ffffff",
+          "on-primary-fixed": "#001c39",
+          "surface-container-highest": "#e0e3e5",
+          "primary": "#005da7",
+          "error": "#ba1a1a",
+          "on-secondary-container": "#00743a",
+          "surface-container-lowest": "#ffffff",
+          "on-error-container": "#93000a",
+          "error-container": "#ffdad6",
+          "surface-container-high": "#e6e8ea",
+          "outline": "#717783",
+          "on-secondary-fixed": "#00210c",
+          "on-tertiary-fixed-variant": "#564500",
+          "primary-fixed-dim": "#a4c9ff",
+          "on-primary": "#ffffff",
+          "inverse-surface": "#2d3133",
+          "on-tertiary-fixed": "#231b00",
+          "surface": "#f7f9fb",
+          "tertiary-fixed": "#ffe07e",
+          "on-surface-variant": "#414751",
+          "on-tertiary": "#ffffff",
+          "on-background": "#191c1e",
+          "tertiary": "#725c00"
+        },
+        borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+        spacing: {
+          "margin-mobile": "16px", "margin-tablet": "40px", unit: "8px",
+          gutter: "24px", "touch-target-min": "48px",
+          "stack-lg": "32px", "stack-sm": "8px", "stack-md": "16px"
+        },
+        fontFamily: {
+          "body-lg": ["Inter"], "label-lg": ["Inter"], "label-md": ["Inter"],
+          "display-lg": ["Plus Jakarta Sans"], "body-md": ["Inter"],
+          "headline-md": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"]
+        },
+        fontSize: {
+          "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+          "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.05em", fontWeight: "600" }],
+          "label-md": ["12px", { lineHeight: "16px", fontWeight: "500" }],
+          "display-lg": ["48px", { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "700" }],
+          "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }],
+          "headline-lg": ["32px", { lineHeight: "40px", fontWeight: "600" }]
+        }
+      }
+    }
+  }
+</script>
+</head>
+<body class="bg-surface-bright text-on-surface font-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-x-hidden">
+
+<main class="min-h-screen flex flex-col p-margin-tablet max-w-6xl mx-auto relative overflow-y-auto hide-scrollbar">
+
+  <header class="flex justify-between items-center mb-stack-lg w-full">
+    <div>
+      <h2 class="font-headline-lg text-headline-lg text-primary tracking-tight">YuTasks · Cocina</h2>
+      <p id="today-label" class="font-body-md text-on-surface-variant">—</p>
+    </div>
+    <div class="flex gap-stack-md">
+      <button id="btn-schedule" title="Ver calendario" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors">
+        <span class="material-symbols-outlined">calendar_month</span>
+      </button>
+      <button id="btn-refresh" title="Refrescar" class="w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors">
+        <span class="material-symbols-outlined">refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Responsable de hoy -->
+  <section class="mb-stack-lg">
+    <div class="bg-surface-container-lowest rounded-[32px] p-12 border border-outline-variant flex flex-col items-center gap-10 relative overflow-hidden group shadow-sm">
+      <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-bl-full pointer-events-none transition-all duration-700 group-hover:scale-110"></div>
+      <div class="flex flex-col md:flex-row items-center gap-12 w-full justify-center">
+        <div class="relative">
+          <div class="w-48 h-48 md:w-56 md:h-56 rounded-full border-8 border-primary p-1.5 shadow-lg">
+            <div id="today-avatar" class="w-full h-full rounded-full bg-surface-container-low overflow-hidden">
+              <div class="avatar-initials large">—</div>
+            </div>
+          </div>
+          <div id="today-badge" class="absolute -bottom-2 right-4 bg-secondary text-on-secondary px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest border-4 border-white shadow-md">Activo</div>
+        </div>
+        <div class="flex-1 text-center md:text-left">
+          <h3 class="font-label-lg text-label-lg text-primary uppercase tracking-widest mb-3">Hoy nos coordina</h3>
+          <div class="flex flex-col gap-1">
+            <span id="today-name" class="font-display-lg text-[64px] leading-tight text-on-surface">—</span>
+            <span class="text-on-surface-variant font-body-lg text-xl">Responsable del día</span>
+          </div>
+          <div class="mt-8 flex gap-stack-sm flex-wrap justify-center md:justify-start">
+            <span id="today-progress-chip" class="px-6 py-3 bg-surface-container-high rounded-full text-label-lg text-on-surface flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px]">verified</span>
+              <span id="today-progress-text">0 de 0 tareas completadas</span>
+            </span>
+            <span id="today-status-chip" class="px-6 py-3 bg-secondary-container text-on-secondary-container rounded-full text-label-lg font-bold flex items-center gap-2">
+              <span class="material-symbols-outlined text-[20px]">timer</span>
+              <span id="today-status-text">Al día</span>
+            </span>
+          </div>
+        </div>
+        <div class="w-full md:w-64 bg-surface-container-low rounded-3xl p-8 flex flex-col justify-center border border-outline-variant/50">
+          <p class="text-label-lg font-label-lg text-on-surface-variant mb-4">Progreso Diario</p>
+          <div class="relative">
+            <div class="flex mb-3 items-center justify-between">
+              <div><span id="progress-pill" class="text-sm font-bold inline-block py-1.5 px-3 uppercase rounded-full text-primary bg-primary-fixed">0%</span></div>
+            </div>
+            <div class="overflow-hidden h-4 mb-1 text-xs flex rounded-full bg-surface-container-high">
+              <div id="progress-bar" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-primary rounded-full transition-all duration-1000" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tareas -->
+  <section class="flex-1 pb-margin-tablet">
+    <div class="flex items-baseline justify-between mb-stack-md">
+      <h3 class="font-headline-md text-headline-md text-on-surface">Tareas de hoy</h3>
+      <div class="flex items-center gap-4">
+        <span id="task-count-label" class="text-on-surface-variant font-label-lg text-label-lg"></span>
+      </div>
+    </div>
+    <div id="task-list" class="grid grid-cols-1 md:grid-cols-2 gap-gutter"></div>
+  </section>
+
+  <!-- Responsable de mañana -->
+  <section class="mt-stack-lg">
+    <div class="bg-surface-container-low rounded-[24px] p-8 border border-outline-variant flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-6">
+        <div class="relative">
+          <div class="w-16 h-16 rounded-full border-4 border-outline-variant p-0.5 shadow-sm">
+            <div id="tomorrow-avatar" class="w-full h-full rounded-full bg-surface-container-high overflow-hidden">
+              <div class="avatar-initials small">—</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h4 class="font-label-lg text-label-lg text-on-surface-variant uppercase tracking-widest mb-1">Próximo responsable</h4>
+          <span id="tomorrow-name" class="font-headline-md text-headline-md text-on-surface">—</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-on-surface-variant">
+        <span class="material-symbols-outlined">calendar_today</span>
+        <span id="tomorrow-date" class="font-body-md">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal calendario -->
+  <div id="schedule-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-6" onclick="if(event.target===this) closeSchedule()">
+    <div class="bg-surface-container-lowest rounded-[24px] max-w-3xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-xl">
+      <div class="flex items-center justify-between p-6 border-b border-outline-variant">
+        <h3 class="font-headline-md text-headline-md text-on-surface">Calendario de responsables</h3>
+        <button onclick="closeSchedule()" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <div id="schedule-list" class="overflow-y-auto p-2"></div>
+    </div>
+  </div>
+
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

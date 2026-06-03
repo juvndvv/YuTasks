@@ -1,0 +1,305 @@
+(function () {
+  "use strict";
+
+  const DAYS_ES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const MONTHS_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+                     "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+  // --- Utilidades de fecha ---
+  function toISODate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseISO(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function formatLongES(d) {
+    return `${DAYS_ES[d.getDay()]}, ${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`;
+  }
+
+  function formatShortES(d) {
+    return `${DAYS_ES[d.getDay()]}, ${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`;
+  }
+
+  function isWeekend(d) {
+    const day = d.getDay();
+    return day === 0 || day === 6;
+  }
+
+  function getInitials(name) {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  function colorFromName(name) {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    const hue = Math.abs(hash) % 360;
+    return `linear-gradient(135deg, hsl(${hue}, 55%, 38%) 0%, hsl(${(hue + 30) % 360}, 60%, 52%) 100%)`;
+  }
+
+  // --- Datos ---
+  function findResponsibleByDate(iso) {
+    return window.SCHEDULE.find(e => e.date === iso) || null;
+  }
+
+  function findNextResponsibleAfter(iso) {
+    return window.SCHEDULE.find(e => e.date > iso) || null;
+  }
+
+  function findResponsibleForToday() {
+    const today = new Date();
+    const iso = toISODate(today);
+    const direct = findResponsibleByDate(iso);
+    if (direct) return { entry: direct, date: today, isToday: true };
+    // Si hoy no hay (fin de semana o fuera de rango), buscar el siguiente
+    const next = findNextResponsibleAfter(iso);
+    if (next) return { entry: next, date: parseISO(next.date), isToday: false };
+    return null;
+  }
+
+  function findTomorrowResponsible(referenceDate) {
+    const iso = toISODate(referenceDate);
+    return findNextResponsibleAfter(iso);
+  }
+
+  // --- Persistencia de tareas completadas ---
+  const STORAGE_KEY = "yutasks.completed.v1";
+
+  function loadCompletions() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveCompletions(data) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+    catch (e) { /* noop */ }
+  }
+
+  function getDayCompletions(iso) {
+    const all = loadCompletions();
+    return all[iso] || {};
+  }
+
+  function setTaskCompleted(iso, taskId, value) {
+    const all = loadCompletions();
+    if (!all[iso]) all[iso] = {};
+    all[iso][taskId] = value;
+    saveCompletions(all);
+  }
+
+  // --- Render ---
+  function renderAvatar(el, name, size) {
+    el.innerHTML = "";
+    const div = document.createElement("div");
+    div.className = `avatar-initials ${size}`;
+    div.style.background = colorFromName(name);
+    div.textContent = getInitials(name);
+    el.appendChild(div);
+  }
+
+  function renderTodayHeader(today) {
+    document.getElementById("today-label").textContent = formatLongES(today);
+  }
+
+  function renderResponsibleToday(state) {
+    const nameEl = document.getElementById("today-name");
+    const avatarEl = document.getElementById("today-avatar");
+    const badgeEl = document.getElementById("today-badge");
+
+    if (!state) {
+      nameEl.textContent = "Sin asignar";
+      avatarEl.innerHTML = '<div class="avatar-initials large">·</div>';
+      badgeEl.textContent = "Libre";
+      badgeEl.classList.remove("bg-secondary", "text-on-secondary");
+      badgeEl.classList.add("bg-surface-container-high", "text-on-surface-variant");
+      return;
+    }
+
+    nameEl.textContent = state.entry.name;
+    renderAvatar(avatarEl, state.entry.name, "large");
+
+    if (state.isToday) {
+      badgeEl.textContent = "Activo";
+      badgeEl.classList.remove("bg-surface-container-high", "text-on-surface-variant");
+      badgeEl.classList.add("bg-secondary", "text-on-secondary");
+    } else {
+      badgeEl.textContent = "Próximo";
+      badgeEl.classList.remove("bg-secondary", "text-on-secondary");
+      badgeEl.classList.add("bg-tertiary-container", "text-on-tertiary-container");
+    }
+  }
+
+  function renderTasks(iso, locked) {
+    const list = document.getElementById("task-list");
+    const completions = getDayCompletions(iso);
+    list.innerHTML = "";
+
+    window.TASKS.forEach(task => {
+      const done = !!completions[task.id];
+
+      const card = document.createElement("div");
+      card.className = "group cursor-pointer bg-surface-container-lowest border border-outline-variant rounded-[20px] p-6 flex items-center gap-stack-md transition-all hover:border-primary/50 relative overflow-hidden active:scale-[0.98] shadow-sm";
+      if (done) card.classList.add("completed");
+      if (locked) card.classList.add("opacity-60", "pointer-events-none");
+
+      card.innerHTML = `
+        <div class="absolute left-0 top-0 bottom-0 w-2 bg-${task.accent}"></div>
+        <div class="flex-none w-[48px] h-[48px] flex items-center justify-center border-2 rounded-full transition-all
+          ${done ? 'bg-secondary border-secondary' : 'border-outline-variant'}">
+          <span class="material-symbols-outlined transition-all ${done ? 'text-white scale-110' : 'text-outline'}">check</span>
+        </div>
+        <div class="flex-1">
+          <p class="font-body-lg text-body-lg text-on-surface transition-all ${done ? 'line-through text-on-surface-variant' : ''}">${task.title}</p>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="px-2 py-0.5 ${task.badgeClass} rounded text-[10px] font-bold uppercase">${task.category}</span>
+            <span class="text-label-md text-on-surface-variant flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">${task.metaIcon}</span> ${task.meta}
+            </span>
+          </div>
+        </div>
+      `;
+
+      card.addEventListener("click", () => {
+        if (locked) return;
+        const newValue = !card.classList.contains("completed");
+        setTaskCompleted(iso, task.id, newValue);
+        card.style.transform = "scale(1.02)";
+        setTimeout(() => { card.style.transform = "scale(1)"; }, 150);
+        renderTasks(iso, locked);
+        renderProgress(iso);
+      });
+
+      list.appendChild(card);
+    });
+
+    document.getElementById("task-count-label").textContent =
+      `${window.TASKS.length} ${window.TASKS.length === 1 ? "tarea" : "tareas"}`;
+  }
+
+  function renderProgress(iso) {
+    const completions = getDayCompletions(iso);
+    const total = window.TASKS.length;
+    const done = window.TASKS.filter(t => completions[t.id]).length;
+    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+    document.getElementById("today-progress-text").textContent =
+      `${done} de ${total} ${total === 1 ? "tarea completada" : "tareas completadas"}`;
+    document.getElementById("progress-pill").textContent = `${pct}%`;
+    document.getElementById("progress-bar").style.width = `${pct}%`;
+
+    const statusChip = document.getElementById("today-status-chip");
+    const statusText = document.getElementById("today-status-text");
+    if (done === total) {
+      statusText.textContent = "¡Completado!";
+      statusChip.classList.remove("bg-error-container", "text-on-error-container");
+      statusChip.classList.add("bg-secondary-container", "text-on-secondary-container");
+    } else if (done === 0) {
+      statusText.textContent = "Pendiente";
+      statusChip.classList.remove("bg-secondary-container", "text-on-secondary-container");
+      statusChip.classList.add("bg-error-container", "text-on-error-container");
+    } else {
+      statusText.textContent = "En progreso";
+      statusChip.classList.remove("bg-error-container", "text-on-error-container");
+      statusChip.classList.add("bg-secondary-container", "text-on-secondary-container");
+    }
+  }
+
+  function renderTomorrow(referenceDate) {
+    const next = findTomorrowResponsible(referenceDate);
+    const avatarEl = document.getElementById("tomorrow-avatar");
+    const nameEl = document.getElementById("tomorrow-name");
+    const dateEl = document.getElementById("tomorrow-date");
+
+    if (!next) {
+      nameEl.textContent = "Sin asignar";
+      dateEl.textContent = "—";
+      avatarEl.innerHTML = '<div class="avatar-initials small">·</div>';
+      return;
+    }
+
+    nameEl.textContent = next.name;
+    dateEl.textContent = formatShortES(parseISO(next.date));
+    renderAvatar(avatarEl, next.name, "small");
+  }
+
+  // --- Modal calendario ---
+  function openSchedule() {
+    const modal = document.getElementById("schedule-modal");
+    const list = document.getElementById("schedule-list");
+    const todayIso = toISODate(new Date());
+
+    list.innerHTML = "";
+    window.SCHEDULE.forEach(entry => {
+      const d = parseISO(entry.date);
+      const isPast = entry.date < todayIso;
+      const isToday = entry.date === todayIso;
+
+      const row = document.createElement("div");
+      row.className = `flex items-center gap-4 px-4 py-3 rounded-2xl ${isToday ? 'bg-primary-fixed' : ''} ${isPast ? 'opacity-50' : ''}`;
+      row.innerHTML = `
+        <div class="w-12 h-12 rounded-full overflow-hidden flex-none"></div>
+        <div class="flex-1">
+          <p class="font-body-lg text-body-lg text-on-surface ${isToday ? 'font-bold' : ''}">${entry.name}</p>
+          <p class="text-label-md text-on-surface-variant">${formatShortES(d)}</p>
+        </div>
+        ${isToday ? '<span class="px-3 py-1 bg-primary text-on-primary rounded-full text-label-md font-bold uppercase">Hoy</span>' : ''}
+      `;
+      renderAvatar(row.firstElementChild, entry.name, "small");
+      list.appendChild(row);
+    });
+
+    modal.classList.remove("hidden");
+  }
+
+  function closeSchedule() {
+    document.getElementById("schedule-modal").classList.add("hidden");
+  }
+
+  window.closeSchedule = closeSchedule;
+
+  // --- Bootstrap ---
+  function render() {
+    const today = new Date();
+    const todayIso = toISODate(today);
+
+    renderTodayHeader(today);
+
+    const state = findResponsibleForToday();
+    renderResponsibleToday(state);
+
+    // El ISO sobre el que actuan las tareas: el día del responsable mostrado
+    const taskIso = state ? toISODate(state.date) : todayIso;
+    const locked = state ? !state.isToday : true;
+
+    renderTasks(taskIso, locked);
+    renderProgress(taskIso);
+
+    // El "siguiente" se calcula desde la fecha del responsable mostrado
+    renderTomorrow(state ? state.date : today);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    render();
+    document.getElementById("btn-refresh").addEventListener("click", render);
+    document.getElementById("btn-schedule").addEventListener("click", openSchedule);
+
+    // Auto-refresco a medianoche
+    function scheduleMidnightRefresh() {
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+      setTimeout(() => { render(); scheduleMidnightRefresh(); }, next - now);
+    }
+    scheduleMidnightRefresh();
+  });
+})();

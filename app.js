@@ -442,9 +442,12 @@
   window.closeSchedule = closeSchedule;
 
   // --- Bootstrap ---
+  let lastRenderedIso = null;
+
   function render() {
     const today = getEffectiveToday();
     const todayIso = toISODate(today);
+    lastRenderedIso = todayIso;
 
     renderTodayHeader(today);
 
@@ -491,12 +494,25 @@
     document.addEventListener("webkitfullscreenchange", updateFullscreenIcon);
     updateFullscreenIcon();
 
-    // Auto-refresco a medianoche
-    function scheduleMidnightRefresh() {
-      const now = new Date();
-      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
-      setTimeout(() => { render(); pushSnapshot(); scheduleMidnightRefresh(); }, next - now);
+    // Auto-refresco al cambiar de día.
+    // Usamos polling corto + eventos de despertar porque los setTimeout largos
+    // se pausan en Samsung Internet cuando la tablet duerme y la medianoche
+    // puede pasarse sin disparar.
+    function checkDateChanged() {
+      const currentIso = toISODate(getEffectiveToday());
+      if (currentIso !== lastRenderedIso) {
+        render();
+        pushSnapshot();
+      }
     }
-    scheduleMidnightRefresh();
+    // Comprobación cada 30 s mientras el navegador esté despierto.
+    setInterval(checkDateChanged, 30000);
+    // Al despertar la tablet o volver al foco, comprobar inmediatamente.
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkDateChanged();
+    });
+    window.addEventListener("focus", checkDateChanged);
+    window.addEventListener("pageshow", checkDateChanged);
+    window.addEventListener("online", checkDateChanged);
   });
 })();

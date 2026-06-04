@@ -68,17 +68,11 @@
     },
     {
       "parameters": {
-        "url": "https://raw.githubusercontent.com/Alexak98/YuTasks/main/data.js",
-        "options": {
-          "response": {
-            "response": {
-              "responseFormat": "text"
-            }
-          }
-        }
+        "url": "https://raw.githubusercontent.com/Alexak98/YuTasks/main/schedule.json",
+        "options": {}
       },
       "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d10",
-      "name": "Leer data.js (mañana)",
+      "name": "Leer schedule.json (mañana)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -88,7 +82,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst dataJs = typeof item === 'string' ? item : (item.data || item.body || JSON.stringify(item));\nconst win = {};\nnew Function('window', dataJs)(win);\nconst schedule = win.SCHEDULE || [];\nconst tasks = win.TASKS || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\nlet text;\nif (!entry) {\n  text = `:sunny: ¡Buenos días! Hoy (${today}) no hay responsable asignado.`;\n} else {\n  const list = tasks.map(t => `• ${t.title}`).join('\\n');\n  text = `:sunny: ¡Buenos días! Hoy (${today}) le toca a *${entry.name}* encargarse de la oficina:\\n${list}`;\n}\n\nreturn [{ json: { text, responsible: entry ? entry.name : null } }];"
+        "jsCode": "const payload = $input.first().json;\nconst schedule = payload.schedule || [];\nconst tasks = payload.tasks || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\nlet text;\nif (!entry) {\n  text = `:sunny: ¡Buenos días! Hoy (${today}) no hay responsable asignado.`;\n} else {\n  const list = tasks.map(t => `• ${t.title}`).join('\\n');\n  text = `:sunny: ¡Buenos días! Hoy (${today}) le toca a *${entry.name}* encargarse de la oficina:\\n${list}`;\n}\n\nreturn [{ json: { text, responsible: entry ? entry.name : null } }];"
       },
       "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d09",
       "name": "Mensaje matutino",
@@ -148,17 +142,11 @@
     },
     {
       "parameters": {
-        "url": "https://raw.githubusercontent.com/Alexak98/YuTasks/main/data.js",
-        "options": {
-          "response": {
-            "response": {
-              "responseFormat": "text"
-            }
-          }
-        }
+        "url": "https://raw.githubusercontent.com/Alexak98/YuTasks/main/schedule.json",
+        "options": {}
       },
       "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d11",
-      "name": "Leer data.js (tarde)",
+      "name": "Leer schedule.json (tarde)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -168,7 +156,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst dataJs = typeof item === 'string' ? item : (item.data || item.body || JSON.stringify(item));\nconst win = {};\nnew Function('window', dataJs)(win);\nconst schedule = win.SCHEDULE || [];\nconst tasks = win.TASKS || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\nif (!entry) {\n  return [{ json: { alert: false, reason: 'no-responsible-today' } }];\n}\n\nconst data = $getWorkflowStaticData('global');\nconst snap = data.lastSnapshot;\nlet pending;\n\nif (snap && snap.date === today && Array.isArray(snap.tasks)) {\n  pending = snap.tasks.filter(t => !t.done).map(t => t.title);\n} else {\n  pending = tasks.map(t => t.title);\n}\n\nif (pending.length === 0) {\n  return [{ json: { alert: false } }];\n}\n\nconst list = pending.map(t => `• ${t}`).join('\\n');\nconst stale = !snap || snap.date !== today;\nconst suffix = stale ? '\\n(la tablet no ha registrado actividad hoy, asumo que están todas pendientes)' : '';\n\nreturn [{\n  json: {\n    alert: true,\n    text: `:rotating_light: *${entry.name}* tiene tareas sin marcar hoy (${today}):\\n${list}${suffix}`\n  }\n}];"
+        "jsCode": "const payload = $input.first().json;\nconst schedule = payload.schedule || [];\nconst tasks = payload.tasks || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\nif (!entry) {\n  return [{ json: { alert: false, reason: 'no-responsible-today' } }];\n}\n\nconst data = $getWorkflowStaticData('global');\nconst snap = data.lastSnapshot;\nlet pending;\n\nif (snap && snap.date === today && Array.isArray(snap.tasks)) {\n  pending = snap.tasks.filter(t => !t.done).map(t => t.title);\n} else {\n  pending = tasks.map(t => t.title);\n}\n\nif (pending.length === 0) {\n  return [{ json: { alert: false } }];\n}\n\nconst list = pending.map(t => `• ${t}`).join('\\n');\nconst stale = !snap || snap.date !== today;\nconst suffix = stale ? '\\n(la tablet no ha registrado actividad hoy, asumo que están todas pendientes)' : '';\n\nreturn [{\n  json: {\n    alert: true,\n    text: `:rotating_light: *${entry.name}* tiene tareas sin marcar hoy (${today}):\\n${list}${suffix}`\n  }\n}];"
       },
       "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d05",
       "name": "Decidir alerta",
@@ -267,14 +255,14 @@
       "main": [
         [
           {
-            "node": "Leer data.js (mañana)",
+            "node": "Leer schedule.json (mañana)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Leer data.js (mañana)": {
+    "Leer schedule.json (mañana)": {
       "main": [
         [
           {
@@ -300,14 +288,14 @@
       "main": [
         [
           {
-            "node": "Leer data.js (tarde)",
+            "node": "Leer schedule.json (tarde)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Leer data.js (tarde)": {
+    "Leer schedule.json (tarde)": {
       "main": [
         [
           {

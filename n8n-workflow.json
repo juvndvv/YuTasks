@@ -13,7 +13,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1.1,
       "position": [
-        -360,
+        -540,
         -300
       ],
       "webhookId": "yutasks-webhook"
@@ -27,7 +27,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -120,
+        -300,
         -300
       ]
     },
@@ -42,7 +42,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        140,
+        -60,
         -300
       ]
     },
@@ -62,20 +62,40 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        -360,
+        -540,
         -60
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Leer el calendario directamente del repo (independiente de la tablet)\nconst url = 'https://raw.githubusercontent.com/Alexak98/YuTasks/main/data.js?t=' + Date.now();\nconst result = await $helpers.httpRequest({ url, method: 'GET' });\nconst dataJs = typeof result === 'string' ? result : (result.body || String(result));\nconst win = {};\nnew Function('window', dataJs)(win);\nconst schedule = win.SCHEDULE || [];\nconst tasks = win.TASKS || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\nlet text;\nif (!entry) {\n  text = `:sunny: ¡Buenos días! Hoy (${today}) no hay responsable asignado.`;\n} else {\n  const list = tasks.map(t => `• ${t.title}`).join('\\n');\n  text = `:sunny: ¡Buenos días! Hoy (${today}) le toca a *${entry.name}* encargarse de la oficina:\\n${list}`;\n}\n\nreturn [{ json: { text, responsible: entry ? entry.name : null } }];"
+        "url": "https://raw.githubusercontent.com/Alexak98/YuTasks/main/data.js",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d10",
+      "name": "Leer data.js (mañana)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -300,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst dataJs = typeof item === 'string' ? item : (item.data || item.body || JSON.stringify(item));\nconst win = {};\nnew Function('window', dataJs)(win);\nconst schedule = win.SCHEDULE || [];\nconst tasks = win.TASKS || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\nlet text;\nif (!entry) {\n  text = `:sunny: ¡Buenos días! Hoy (${today}) no hay responsable asignado.`;\n} else {\n  const list = tasks.map(t => `• ${t.title}`).join('\\n');\n  text = `:sunny: ¡Buenos días! Hoy (${today}) le toca a *${entry.name}* encargarse de la oficina:\\n${list}`;\n}\n\nreturn [{ json: { text, responsible: entry ? entry.name : null } }];"
       },
       "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d09",
       "name": "Mensaje matutino",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -120,
+        -60,
         -60
       ]
     },
@@ -96,7 +116,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        140,
+        180,
         -60
       ],
       "credentials": {
@@ -122,20 +142,40 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        -360,
+        -540,
         180
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Leer el calendario del repo y cruzarlo con la última snapshot de la tablet\nconst url = 'https://raw.githubusercontent.com/Alexak98/YuTasks/main/data.js?t=' + Date.now();\nconst result = await $helpers.httpRequest({ url, method: 'GET' });\nconst dataJs = typeof result === 'string' ? result : (result.body || String(result));\nconst win = {};\nnew Function('window', dataJs)(win);\nconst schedule = win.SCHEDULE || [];\nconst tasks = win.TASKS || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\n// Si hoy no toca nadie, no alertar\nif (!entry) {\n  return [{ json: { alert: false, reason: 'no-responsible-today' } }];\n}\n\n// Determinar tareas pendientes\nconst data = $getWorkflowStaticData('global');\nconst snap = data.lastSnapshot;\nlet pending;\n\nif (snap && snap.date === today && Array.isArray(snap.tasks)) {\n  // Foto fresca de la tablet → usar lo que realmente quedó sin marcar\n  pending = snap.tasks.filter(t => !t.done).map(t => t.title);\n} else {\n  // Sin foto fresca → asumir todas pendientes\n  pending = tasks.map(t => t.title);\n}\n\nif (pending.length === 0) {\n  // Todo hecho\n  return [{ json: { alert: false } }];\n}\n\nconst list = pending.map(t => `• ${t}`).join('\\n');\nconst stale = !snap || snap.date !== today;\nconst suffix = stale ? '\\n(la tablet no ha registrado actividad hoy, asumo que están todas pendientes)' : '';\n\nreturn [{\n  json: {\n    alert: true,\n    text: `:rotating_light: *${entry.name}* tiene tareas sin marcar hoy (${today}):\\n${list}${suffix}`\n  }\n}];"
+        "url": "https://raw.githubusercontent.com/Alexak98/YuTasks/main/data.js",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d11",
+      "name": "Leer data.js (tarde)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -300,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst dataJs = typeof item === 'string' ? item : (item.data || item.body || JSON.stringify(item));\nconst win = {};\nnew Function('window', dataJs)(win);\nconst schedule = win.SCHEDULE || [];\nconst tasks = win.TASKS || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\nif (!entry) {\n  return [{ json: { alert: false, reason: 'no-responsible-today' } }];\n}\n\nconst data = $getWorkflowStaticData('global');\nconst snap = data.lastSnapshot;\nlet pending;\n\nif (snap && snap.date === today && Array.isArray(snap.tasks)) {\n  pending = snap.tasks.filter(t => !t.done).map(t => t.title);\n} else {\n  pending = tasks.map(t => t.title);\n}\n\nif (pending.length === 0) {\n  return [{ json: { alert: false } }];\n}\n\nconst list = pending.map(t => `• ${t}`).join('\\n');\nconst stale = !snap || snap.date !== today;\nconst suffix = stale ? '\\n(la tablet no ha registrado actividad hoy, asumo que están todas pendientes)' : '';\n\nreturn [{\n  json: {\n    alert: true,\n    text: `:rotating_light: *${entry.name}* tiene tareas sin marcar hoy (${today}):\\n${list}${suffix}`\n  }\n}];"
       },
       "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d05",
       "name": "Decidir alerta",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -120,
+        -60,
         180
       ]
     },
@@ -168,7 +208,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        140,
+        180,
         180
       ]
     },
@@ -189,7 +229,7 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        400,
+        420,
         100
       ],
       "credentials": {
@@ -227,6 +267,17 @@
       "main": [
         [
           {
+            "node": "Leer data.js (mañana)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer data.js (mañana)": {
+      "main": [
+        [
+          {
             "node": "Mensaje matutino",
             "type": "main",
             "index": 0
@@ -246,6 +297,17 @@
       ]
     },
     "Cron 19:00": {
+      "main": [
+        [
+          {
+            "node": "Leer data.js (tarde)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer data.js (tarde)": {
       "main": [
         [
           {

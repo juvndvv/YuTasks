@@ -2,10 +2,6 @@
 // Sirve también como fallback para días sin responsable.
 window.PIN = "0000";
 
-// URL del webhook de n8n que recibirá el estado actual de las tareas.
-// Dejar en cadena vacía para desactivar el envío.
-window.WEBHOOK_URL = "";
-
 // Listado de responsables de cocina por fecha
 // Tareas: Vaciar lavavajillas, tirar bolsas de basura de la cocina
 //

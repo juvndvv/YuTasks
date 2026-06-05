@@ -1,51 +1,6 @@
 {
-  "name": "YuTasks - Avisos Slack (9h y 19h)",
+  "name": "YuTasks - Aviso Slack 9h",
   "nodes": [
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "yutasks",
-        "responseMode": "responseNode",
-        "options": {}
-      },
-      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d01",
-      "name": "Webhook tablet",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 1.1,
-      "position": [
-        -540,
-        -300
-      ],
-      "webhookId": "yutasks-webhook"
-    },
-    {
-      "parameters": {
-        "jsCode": "const data = $getWorkflowStaticData('global');\ndata.lastSnapshot = $json.body || $json;\ndata.lastSnapshotAt = new Date().toISOString();\nreturn [{ json: { ok: true, storedAt: data.lastSnapshotAt } }];"
-      },
-      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d02",
-      "name": "Guardar snapshot",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -300,
-        -300
-      ]
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ { ok: true } }}",
-        "options": {}
-      },
-      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d03",
-      "name": "Responder OK",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [
-        -60,
-        -300
-      ]
-    },
     {
       "parameters": {
         "rule": {
@@ -63,7 +18,7 @@
       "typeVersion": 1.2,
       "position": [
         -540,
-        -60
+        0
       ]
     },
     {
@@ -72,12 +27,12 @@
         "options": {}
       },
       "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d10",
-      "name": "Leer schedule.json (mañana)",
+      "name": "Leer schedule.json",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         -300,
-        -60
+        0
       ]
     },
     {
@@ -90,7 +45,7 @@
       "typeVersion": 2,
       "position": [
         -60,
-        -60
+        0
       ]
     },
     {
@@ -111,114 +66,7 @@
       "typeVersion": 2.2,
       "position": [
         180,
-        -60
-      ],
-      "credentials": {
-        "slackApi": {
-          "id": "REEMPLAZAR_POR_TU_CREDENCIAL",
-          "name": "Slack account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "cronExpression",
-              "expression": "0 19 * * *"
-            }
-          ]
-        }
-      },
-      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d04",
-      "name": "Cron 19:00",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        -540,
-        180
-      ]
-    },
-    {
-      "parameters": {
-        "url": "https://raw.githubusercontent.com/Alexak98/YuTasks/main/schedule.json",
-        "options": {}
-      },
-      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d11",
-      "name": "Leer schedule.json (tarde)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        -300,
-        180
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "// GitHub sirve .json como text/plain, así que n8n no lo parsea solo\nlet payload = $input.first().json;\nif (typeof payload === 'string') {\n  payload = JSON.parse(payload);\n} else if (typeof payload.data === 'string') {\n  payload = JSON.parse(payload.data);\n}\nconst schedule = payload.schedule || [];\nconst tasks = payload.tasks || [];\n\nconst today = new Date().toISOString().slice(0, 10);\nconst entry = schedule.find(e => e.date === today);\n\nif (!entry) {\n  return [{ json: { alert: false, reason: 'no-responsible-today' } }];\n}\n\nconst data = $getWorkflowStaticData('global');\nconst snap = data.lastSnapshot;\nlet pending;\n\nif (snap && snap.date === today && Array.isArray(snap.tasks)) {\n  pending = snap.tasks.filter(t => !t.done).map(t => t.title);\n} else {\n  pending = tasks.map(t => t.title);\n}\n\nif (pending.length === 0) {\n  return [{ json: { alert: false } }];\n}\n\nconst list = pending.map(t => `• ${t}`).join('\\n');\nconst stale = !snap || snap.date !== today;\nconst suffix = stale ? '\\n(la tablet no ha registrado actividad hoy, asumo que están todas pendientes)' : '';\n\nreturn [{\n  json: {\n    alert: true,\n    text: `:rotating_light: *${entry.name}* tiene tareas sin marcar hoy (${today}):\\n${list}${suffix}`\n  }\n}];"
-      },
-      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d05",
-      "name": "Decidir alerta",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -60,
-        180
-      ]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "alert-true",
-              "leftValue": "={{ $json.alert }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d06",
-      "name": "¿Hay que alertar?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        180,
-        180
-      ]
-    },
-    {
-      "parameters": {
-        "select": "channel",
-        "channelId": {
-          "__rl": true,
-          "value": "REEMPLAZAR_POR_TU_CANAL",
-          "mode": "list",
-          "cachedResultName": "general"
-        },
-        "text": "={{ $json.text }}",
-        "otherOptions": {}
-      },
-      "id": "1f1d2a40-5c2a-4a01-9b91-1c2a3b4c5d07",
-      "name": "Slack - Aviso 19h",
-      "type": "n8n-nodes-base.slack",
-      "typeVersion": 2.2,
-      "position": [
-        420,
-        100
+        0
       ],
       "credentials": {
         "slackApi": {
@@ -229,40 +77,18 @@
     }
   ],
   "connections": {
-    "Webhook tablet": {
-      "main": [
-        [
-          {
-            "node": "Guardar snapshot",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Guardar snapshot": {
-      "main": [
-        [
-          {
-            "node": "Responder OK",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Cron 09:00": {
       "main": [
         [
           {
-            "node": "Leer schedule.json (mañana)",
+            "node": "Leer schedule.json",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Leer schedule.json (mañana)": {
+    "Leer schedule.json": {
       "main": [
         [
           {
@@ -283,51 +109,6 @@
           }
         ]
       ]
-    },
-    "Cron 19:00": {
-      "main": [
-        [
-          {
-            "node": "Leer schedule.json (tarde)",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Leer schedule.json (tarde)": {
-      "main": [
-        [
-          {
-            "node": "Decidir alerta",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Decidir alerta": {
-      "main": [
-        [
-          {
-            "node": "¿Hay que alertar?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "¿Hay que alertar?": {
-      "main": [
-        [
-          {
-            "node": "Slack - Aviso 19h",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
     }
   },
   "pinData": {},
@@ -336,6 +117,6 @@
     "timezone": "Europe/Madrid"
   },
   "tags": [],
-  "triggerCount": 3,
+  "triggerCount": 1,
   "active": false
 }

@@ -366,33 +366,177 @@
 
   window.closePin = closePin;
 
+  // --- Toast ---
+  let toastTimer = null;
+  function showToast(message, isError) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = message;
+    t.className = "fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-5 py-3 rounded-full shadow-lg text-body-md " +
+      (isError ? "bg-error text-on-error" : "bg-inverse-surface text-inverse-on-surface");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add("hidden"), 4000);
+  }
+
   // --- Modal calendario ---
+  let swapMode = false;
+  let swapSelection = []; // fechas ISO seleccionadas (máx. 2). [0] = quien inicia.
+
+  // Solo mostramos hoy y fechas futuras.
+  function getVisibleSchedule() {
+    const todayIso = toISODate(getEffectiveToday());
+    return window.SCHEDULE.filter(e => e.date >= todayIso);
+  }
+
   function openSchedule() {
-    const modal = document.getElementById("schedule-modal");
+    swapMode = false;
+    swapSelection = [];
+    renderScheduleList();
+    updateSwapUI();
+    document.getElementById("schedule-modal").classList.remove("hidden");
+  }
+
+  function renderScheduleList() {
     const list = document.getElementById("schedule-list");
-    const todayIso = toISODate(new Date());
+    const todayIso = toISODate(getEffectiveToday());
 
     list.innerHTML = "";
-    window.SCHEDULE.forEach(entry => {
+    getVisibleSchedule().forEach(entry => {
       const d = parseISO(entry.date);
-      const isPast = entry.date < todayIso;
       const isToday = entry.date === todayIso;
+      const selIdx = swapSelection.indexOf(entry.date);
+      const selected = selIdx !== -1;
 
       const row = document.createElement("div");
-      row.className = `flex items-center gap-4 px-4 py-3 rounded-2xl ${isToday ? 'bg-primary-fixed' : ''} ${isPast ? 'opacity-50' : ''}`;
+      row.className = "flex items-center gap-4 px-4 py-3 rounded-2xl transition-all" +
+        (isToday ? " bg-primary-fixed" : "") +
+        (swapMode ? " cursor-pointer hover:bg-surface-container-high" : "") +
+        (selected ? " ring-2 ring-primary bg-primary-fixed" : "");
+
+      let badge = "";
+      if (selected) {
+        badge = `<span class="px-3 py-1 bg-primary text-on-primary rounded-full text-label-md font-bold uppercase">${selIdx === 0 ? "Tú" : "Cambio"}</span>`;
+      } else if (isToday) {
+        badge = '<span class="px-3 py-1 bg-primary text-on-primary rounded-full text-label-md font-bold uppercase">Hoy</span>';
+      }
+
       row.innerHTML = `
         <div class="w-12 h-12 rounded-full overflow-hidden flex-none"></div>
         <div class="flex-1">
           <p class="font-body-lg text-body-lg text-on-surface ${isToday ? 'font-bold' : ''}">${entry.name}</p>
           <p class="text-label-md text-on-surface-variant">${formatShortES(d)}</p>
         </div>
-        ${isToday ? '<span class="px-3 py-1 bg-primary text-on-primary rounded-full text-label-md font-bold uppercase">Hoy</span>' : ''}
+        ${badge}
       `;
       renderAvatar(row.firstElementChild, entry, "small");
+      if (swapMode) {
+        row.addEventListener("click", () => onSwapRowClick(entry.date));
+      }
       list.appendChild(row);
     });
+  }
 
-    modal.classList.remove("hidden");
+  function toggleSwapMode() {
+    swapMode = !swapMode;
+    swapSelection = [];
+    renderScheduleList();
+    updateSwapUI();
+  }
+
+  function onSwapRowClick(date) {
+    const idx = swapSelection.indexOf(date);
+    if (idx !== -1) {
+      swapSelection.splice(idx, 1);          // deseleccionar
+    } else if (swapSelection.length < 2) {
+      swapSelection.push(date);              // añadir
+    } else {
+      swapSelection[1] = date;               // reemplazar el segundo
+    }
+    renderScheduleList();
+    updateSwapUI();
+  }
+
+  function updateSwapUI() {
+    const banner = document.getElementById("swap-banner");
+    const btn = document.getElementById("btn-swap");
+    const info = document.getElementById("swap-info");
+    const confirmBtn = document.getElementById("swap-confirm");
+    const label = btn.querySelector(".swap-label");
+
+    if (!swapMode) {
+      banner.classList.add("hidden");
+      btn.classList.remove("bg-primary", "text-on-primary");
+      label.textContent = "Intercambiar";
+      return;
+    }
+
+    banner.classList.remove("hidden");
+    btn.classList.add("bg-primary", "text-on-primary");
+    label.textContent = "Cancelar";
+
+    if (swapSelection.length === 0) {
+      info.textContent = "Selecciona tu turno (el que quieres cambiar).";
+      confirmBtn.disabled = true;
+    } else if (swapSelection.length === 1) {
+      const a = findResponsibleByDate(swapSelection[0]);
+      info.textContent = `${a.name}: elige con quién intercambias el turno.`;
+      confirmBtn.disabled = true;
+    } else {
+      const a = findResponsibleByDate(swapSelection[0]);
+      const b = findResponsibleByDate(swapSelection[1]);
+      info.textContent = `${a.name} (${formatShortES(parseISO(a.date))}) ↔ ${b.name} (${formatShortES(parseISO(b.date))})`;
+      confirmBtn.disabled = false;
+    }
+  }
+
+  function confirmSwap() {
+    if (swapSelection.length < 2) return;
+    const [dateA, dateB] = swapSelection;
+    const a = findResponsibleByDate(dateA);
+    const b = findResponsibleByDate(dateB);
+    if (!a || !b) return;
+
+    const expectedPin = (a.pin && /^\d{4}$/.test(a.pin)) ? a.pin : (window.PIN || "0000");
+    const subtitle = `${a.name}: introduce tu PIN para intercambiar tu turno con ${b.name}`;
+    requestPin(subtitle, expectedPin, () => {
+      applySwap(dateA, dateB);
+      sendSwapToWebhook(dateA, dateB, a.name, b.name);
+      swapMode = false;
+      swapSelection = [];
+      render();             // refresca la vista principal
+      renderScheduleList();
+      updateSwapUI();
+    });
+  }
+
+  // Intercambia name/pin/photo entre dos huecos de fecha (las fechas son fijas).
+  function applySwap(dateA, dateB) {
+    const a = window.SCHEDULE.find(e => e.date === dateA);
+    const b = window.SCHEDULE.find(e => e.date === dateB);
+    if (!a || !b) return;
+    const tmp = { name: a.name, pin: a.pin, photo: a.photo };
+    a.name = b.name; a.pin = b.pin; a.photo = b.photo;
+    b.name = tmp.name; b.pin = tmp.pin; b.photo = tmp.photo;
+  }
+
+  function sendSwapToWebhook(dateA, dateB, nameA, nameB) {
+    const url = window.SWAP_WEBHOOK_URL;
+    if (!url) {
+      console.warn("SWAP_WEBHOOK_URL no configurado; el intercambio no se guarda en el repo.");
+      showToast("Intercambio aplicado solo en la tablet (webhook sin configurar).", true);
+      return;
+    }
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ swap: { dateA, dateB }, requestedBy: nameA })
+    }).then(r => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      showToast(`Intercambio guardado: ${nameA} ↔ ${nameB}.`);
+    }).catch(err => {
+      console.error("Error al enviar el intercambio:", err);
+      showToast("No se pudo guardar el intercambio en el repo. Inténtalo de nuevo.", true);
+    });
   }
 
   function closeSchedule() {
@@ -448,6 +592,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     render();
     document.getElementById("btn-schedule").addEventListener("click", openSchedule);
+    document.getElementById("btn-swap").addEventListener("click", toggleSwapMode);
+    document.getElementById("swap-confirm").addEventListener("click", confirmSwap);
     document.getElementById("btn-fullscreen").addEventListener("click", toggleFullscreen);
     document.addEventListener("fullscreenchange", updateFullscreenIcon);
     document.addEventListener("webkitfullscreenchange", updateFullscreenIcon);

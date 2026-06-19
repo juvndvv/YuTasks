@@ -1,0 +1,184 @@
+{
+  "name": "YuTasks - Intercambio de turnos",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "yutasks-swap",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "2a1d2a40-5c2a-4a01-9b91-1c2a3b4c5e01",
+      "name": "Webhook Intercambio",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-720, 0],
+      "webhookId": "yutasks-swap",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/Alexak98/YuTasks/contents/data.js?ref=main",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/vnd.github+json" },
+            { "name": "User-Agent", "value": "YuTasks-n8n" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a1d2a40-5c2a-4a01-9b91-1c2a3b4c5e02",
+      "name": "Leer data.js",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-500, 0],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REEMPLAZAR_POR_TU_CREDENCIAL",
+          "name": "GitHub token (Authorization: Bearer ...)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/Alexak98/YuTasks/contents/schedule.json?ref=main",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/vnd.github+json" },
+            { "name": "User-Agent", "value": "YuTasks-n8n" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a1d2a40-5c2a-4a01-9b91-1c2a3b4c5e03",
+      "name": "Leer schedule.json",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-280, 0],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REEMPLAZAR_POR_TU_CREDENCIAL",
+          "name": "GitHub token (Authorization: Bearer ...)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Intercambia name/pin/photo entre dos huecos de fecha (las fechas son fijas).\nconst body = $('Webhook Intercambio').first().json.body || $('Webhook Intercambio').first().json;\nconst swap = body.swap || body;\nconst dateA = swap.dateA;\nconst dateB = swap.dateB;\nif (!dateA || !dateB) {\n  throw new Error('Faltan dateA o dateB en la peticion');\n}\n\n// ---------- data.js ----------\nconst dataMeta = $('Leer data.js').first().json;\nconst dataText = Buffer.from(dataMeta.content, 'base64').toString('utf8');\nconst dataLines = dataText.split('\\n');\n\nfunction findLine(lines, date) {\n  return lines.findIndex(l => l.includes('date: \"' + date + '\"'));\n}\nfunction extract(line) {\n  const name = (line.match(/name:\\s*\"([^\"]*)\"/) || [])[1] || '';\n  const pinM = line.match(/pin:\\s*(?:\"([^\"]*)\"|null)/);\n  const pin = pinM && pinM[1] !== undefined ? pinM[1] : null;\n  const photoM = line.match(/photo:\\s*(?:\"([^\"]*)\"|null)/);\n  const photo = photoM && photoM[1] !== undefined ? photoM[1] : null;\n  return { name, pin, photo };\n}\nfunction applyRec(line, rec) {\n  return line\n    .replace(/name:\\s*\"[^\"]*\"/, 'name: \"' + rec.name + '\"')\n    .replace(/pin:\\s*(?:\"[^\"]*\"|null)/, 'pin: ' + (rec.pin === null ? 'null' : '\"' + rec.pin + '\"'))\n    .replace(/photo:\\s*(?:\"[^\"]*\"|null)/, 'photo: ' + (rec.photo === null ? 'null' : '\"' + rec.photo + '\"'));\n}\n\nconst iA = findLine(dataLines, dateA);\nconst iB = findLine(dataLines, dateB);\nif (iA === -1 || iB === -1) {\n  throw new Error('No se encontro alguna de las fechas en data.js');\n}\nconst recA = extract(dataLines[iA]);\nconst recB = extract(dataLines[iB]);\ndataLines[iA] = applyRec(dataLines[iA], recB);\ndataLines[iB] = applyRec(dataLines[iB], recA);\nconst newDataText = dataLines.join('\\n');\n\n// ---------- schedule.json ----------\nconst schedMeta = $('Leer schedule.json').first().json;\nconst schedText = Buffer.from(schedMeta.content, 'base64').toString('utf8');\nconst sched = JSON.parse(schedText);\nconst eA = sched.schedule.find(e => e.date === dateA);\nconst eB = sched.schedule.find(e => e.date === dateB);\nif (!eA || !eB) {\n  throw new Error('No se encontro alguna de las fechas en schedule.json');\n}\nconst tmpName = eA.name; eA.name = eB.name; eB.name = tmpName;\nconst newSchedText = JSON.stringify(sched, null, 2) + '\\n';\n\nreturn [{\n  json: {\n    dataContent: Buffer.from(newDataText, 'utf8').toString('base64'),\n    dataSha: dataMeta.sha,\n    scheduleContent: Buffer.from(newSchedText, 'utf8').toString('base64'),\n    scheduleSha: schedMeta.sha,\n    message: 'Intercambio de turnos: ' + recA.name + ' (' + dateA + ') <-> ' + recB.name + ' (' + dateB + ')'\n  }\n}];"
+      },
+      "id": "2a1d2a40-5c2a-4a01-9b91-1c2a3b4c5e04",
+      "name": "Aplicar intercambio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-60, 0]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://api.github.com/repos/Alexak98/YuTasks/contents/data.js",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/vnd.github+json" },
+            { "name": "User-Agent", "value": "YuTasks-n8n" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": {{ JSON.stringify($('Aplicar intercambio').item.json.message) }},\n  \"content\": \"{{ $('Aplicar intercambio').item.json.dataContent }}\",\n  \"sha\": \"{{ $('Aplicar intercambio').item.json.dataSha }}\",\n  \"branch\": \"main\"\n}",
+        "options": {}
+      },
+      "id": "2a1d2a40-5c2a-4a01-9b91-1c2a3b4c5e05",
+      "name": "Commit data.js",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [160, 0],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REEMPLAZAR_POR_TU_CREDENCIAL",
+          "name": "GitHub token (Authorization: Bearer ...)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://api.github.com/repos/Alexak98/YuTasks/contents/schedule.json",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Accept", "value": "application/vnd.github+json" },
+            { "name": "User-Agent", "value": "YuTasks-n8n" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": {{ JSON.stringify($('Aplicar intercambio').item.json.message) }},\n  \"content\": \"{{ $('Aplicar intercambio').item.json.scheduleContent }}\",\n  \"sha\": \"{{ $('Aplicar intercambio').item.json.scheduleSha }}\",\n  \"branch\": \"main\"\n}",
+        "options": {}
+      },
+      "id": "2a1d2a40-5c2a-4a01-9b91-1c2a3b4c5e06",
+      "name": "Commit schedule.json",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [380, 0],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REEMPLAZAR_POR_TU_CREDENCIAL",
+          "name": "GitHub token (Authorization: Bearer ...)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"ok\": true } }}",
+        "options": {}
+      },
+      "id": "2a1d2a40-5c2a-4a01-9b91-1c2a3b4c5e07",
+      "name": "Responder OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [600, 0]
+    }
+  ],
+  "connections": {
+    "Webhook Intercambio": {
+      "main": [[{ "node": "Leer data.js", "type": "main", "index": 0 }]]
+    },
+    "Leer data.js": {
+      "main": [[{ "node": "Leer schedule.json", "type": "main", "index": 0 }]]
+    },
+    "Leer schedule.json": {
+      "main": [[{ "node": "Aplicar intercambio", "type": "main", "index": 0 }]]
+    },
+    "Aplicar intercambio": {
+      "main": [[{ "node": "Commit data.js", "type": "main", "index": 0 }]]
+    },
+    "Commit data.js": {
+      "main": [[{ "node": "Commit schedule.json", "type": "main", "index": 0 }]]
+    },
+    "Commit schedule.json": {
+      "main": [[{ "node": "Responder OK", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid"
+  },
+  "tags": [],
+  "triggerCount": 1,
+  "active": false
+}

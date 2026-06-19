@@ -244,13 +244,27 @@
     <div class="bg-surface-container-lowest rounded-[24px] max-w-3xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-xl">
       <div class="flex items-center justify-between p-6 border-b border-outline-variant">
         <h3 class="font-headline-md text-headline-md text-on-surface">Calendario de responsables</h3>
-        <button onclick="closeSchedule()" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high">
-          <span class="material-symbols-outlined">close</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-swap" class="flex items-center gap-2 px-4 h-10 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container-high transition-colors">
+            <span class="material-symbols-outlined">swap_horiz</span>
+            <span class="swap-label font-label-lg text-label-lg">Intercambiar</span>
+          </button>
+          <button onclick="closeSchedule()" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      </div>
+      <div id="swap-banner" class="hidden px-6 py-3 bg-primary-fixed border-b border-outline-variant flex items-center gap-3 flex-wrap">
+        <span class="material-symbols-outlined text-primary">swap_horiz</span>
+        <p id="swap-info" class="flex-1 text-body-md text-on-primary-fixed min-w-0">Selecciona tu turno.</p>
+        <button id="swap-confirm" class="px-4 h-10 rounded-full bg-primary text-on-primary font-label-lg text-label-lg disabled:opacity-50" disabled>Confirmar</button>
       </div>
       <div id="schedule-list" class="overflow-y-auto p-2"></div>
     </div>
   </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-5 py-3 rounded-full shadow-lg text-body-md"></div>
 
 </main>
 

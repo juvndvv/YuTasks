@@ -101,5 +101,14 @@ window.TASKS = [
     badgeClass: "bg-secondary-container text-on-secondary-container",
     meta: "Al aire libre",
     metaIcon: "wb_sunny"
+  },
+  {
+    id: "banos-manos-descubiertas",
+    title: "Limpiar los baños con las manos descubiertas",
+    category: "Baños",
+    accent: "secondary",
+    badgeClass: "bg-secondary-container text-on-secondary-container",
+    meta: "20 min",
+    metaIcon: "wc"
   }
 ];

@@ -44,7 +44,7 @@ window.SCHEDULE = [
   { name: "Victor",             date: "2026-07-03", pin: "9473", photo: null },
   { name: "Maria Fernandez",    date: "2026-07-06", pin: "3113", photo: "https://ca.slack-edge.com/TV3UDRFJP-U08N8AKAX6U-e04f302a3d2b-512" },
   { name: "Mercedes",           date: "2026-07-07", pin: "0000", photo: "13PKdttQs8Uni4Ol8MRqVkWLXUJbvjQ0f" },
-  { name: "Pablo Claramunt",    date: "2026-07-08", pin: "0000", photo: "1bm3uxzdM7gYJNNccV7pPVlCt3uowdc8p" },
+  { name: "Quique",    date: "2026-07-08", pin: "5283", photo: null },
   { name: "Edgar",     date: "2026-07-09", pin: "2409", photo: "https://ca.slack-edge.com/TV3UDRFJP-U08K5NG6HLJ-cb7e0bc597be-512" },
   { name: "Ivan Ramirez",        date: "2026-07-10", pin: "1420", photo: "https://ca.slack-edge.com/TV3UDRFJP-U0A6S1KGNUD-9c9fd68ea08a-512" },
   { name: "Jose Miguel",        date: "2026-07-13", pin: "1111", photo: "19QemRCooct7hnPAVdst7qRBgY2jz1ZV-" },
@@ -60,7 +60,7 @@ window.SCHEDULE = [
   { name: "Mario Labrandero",   date: "2026-07-27", pin: "2846", photo: "1UsM_6Ix-XYLCVxzZayp9xFEf4h3-y-Ko" },
   { name: "Carlos Aparicio",    date: "2026-07-28", pin: "9908", photo: "https://ca.slack-edge.com/TV3UDRFJP-U09UVKZ1U22-53a7d21ead65-512" },
   { name: "Rino",               date: "2026-07-29", pin: "1501", photo: "https://ca.slack-edge.com/TV3UDRFJP-U0903LLHC86-971777c19fcb-512" },
-  { name: "Quique",             date: "2026-07-30", pin: "5283", photo: null },
+  { name: "Pablo Claramunt",             date: "2026-07-30", pin: "0000", photo: "1bm3uxzdM7gYJNNccV7pPVlCt3uowdc8p" },
   { name: "Javier Feliu",       date: "2026-07-31", pin: "9592", photo: null },
   { name: "André",              date: "2026-08-03", pin: "9999", photo: "1N0Y7a3Zuo4sMpLQWcJErQo3SqQ29pWKa" }
 ];
